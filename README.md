@@ -463,7 +463,7 @@ research-use-only note for `model`.
 --use-option N            build ranked option N; implies --rank
 --setting S               delivery setting for ranking: "in vivo" or "ex vivo"
 --no-optimize             rank the plain layouts, without modifications
---export-options          with --rank, write every prebuilt option to its own folder
+--export-options          write every prebuilt option to its own folder (implies --rank)
 
 --strict                  exit 1 if any design check reports an error
 --version

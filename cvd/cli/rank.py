@@ -12,7 +12,7 @@ from ..ranking import (config_for_option, explain_option, options_table, parse_e
 
 
 def wants_ranking(args: argparse.Namespace) -> bool:
-    return bool(args.rank or args.explain is not None or args.use_option is not None)
+    return bool(args.rank or args.explain is not None or args.use_option is not None or args.export_options)
 
 
 def run_ranking(args: argparse.Namespace, cfg: Config, out: str) -> Tuple[Optional[int], Config]:

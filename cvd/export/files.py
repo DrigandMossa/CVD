@@ -13,7 +13,7 @@ from .svgmap import to_svg
 
 def write_outputs(d: Design, outdir: str) -> List[str]:
     os.makedirs(outdir, exist_ok=True)
-    stem = re.sub(r"[^\w.-]+", "_", d.name).strip("_") or "vector"
+    stem = re.sub(r"[^\w.-]+", "_", d.name).strip("_.")[:100].rstrip("_.") or "vector"
     paths = []
     for ext, text in ((".gb", to_genbank(d)), (".fasta", to_fasta(d)), (".svg", to_svg(d)), (".txt", to_summary(d))):
         p = os.path.join(outdir, stem + ext)

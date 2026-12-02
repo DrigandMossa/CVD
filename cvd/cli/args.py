@@ -2,6 +2,7 @@
 
 import argparse
 import os
+import re
 from typing import Optional
 
 from ..model import Config
@@ -18,6 +19,12 @@ def read_seq_arg(value: Optional[str]) -> str:
     if os.path.isfile(value):
         with open(value, "r", encoding="utf-8", errors="replace") as fh:
             return fh.read()
+    body = "\n".join(l for l in value.splitlines() if not l.startswith(">"))
+    if re.search(r"[^ACGTUNacgtun\s\d]", body):
+        # Not a file that exists, and not DNA either. Silently dropping the odd letters would build a
+        # design from a mistyped path, so say so instead.
+        raise ValueError("--seq %r is not an existing file and is not a DNA sequence (only A, C, G, T, U and N "
+                         "are allowed). Check the file name." % (value if len(value) <= 60 else value[:57] + "..."))
     return value
 
 
@@ -79,7 +86,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--no-optimize", action="store_true",
                    help="rank the plain layouts without the suggested modifications")
     p.add_argument("--export-options", action="store_true",
-                   help="with --rank, also write every prebuilt option (GenBank, FASTA, map, summary) to its own folder")
+                   help="also write every prebuilt option (GenBank, FASTA, map, summary) to its own folder; implies --rank")
     p.add_argument("--short-wpre", action="store_true",
                    help="use the 247 bp short WPRE instead of the 589 bp WPRE (saves space in AAV)")
     p.add_argument("--setting", default="",

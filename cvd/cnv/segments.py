@@ -1,5 +1,6 @@
 """Parse copy-number segment files (TSV, CSV or whitespace separated)."""
 
+import math
 import re
 from typing import List, Optional, Tuple
 
@@ -18,9 +19,10 @@ _SAMPLE_NAMES = ("sample", "sample_id", "sampleid", "id", "tumor_sample_barcode"
 
 def _num(text: str) -> Optional[float]:
     try:
-        return float(text)
+        value = float(text)
     except ValueError:
         return None
+    return value if math.isfinite(value) else None      # "nan" and "inf" are not numbers a lab file means
 
 
 def norm_chrom(name: str) -> Optional[str]:
@@ -30,7 +32,7 @@ def norm_chrom(name: str) -> Optional[str]:
         return "X"
     if s in ("Y", "24"):
         return "Y"
-    return str(int(s)) if s.isdigit() and 1 <= int(s) <= 22 else None
+    return str(int(s)) if re.fullmatch(r"[0-9]+", s) and 1 <= int(s) <= 22 else None
 
 
 def weighted_median(pairs: List[Tuple[float, float]]) -> float:
@@ -99,9 +101,12 @@ def parse_segments(text: str, value_type: str = "auto", sample: Optional[str] = 
     for line in body:
         c = split(line)
         try:
-            parsed.append((c[i_sample] if i_sample is not None else "", c[i_chr],
-                           int(float(c[i_start])), int(float(c[i_end])), float(c[i_val])))
-        except (ValueError, IndexError):
+            value = float(c[i_val])
+            start, end = int(float(c[i_start])), int(float(c[i_end]))
+            if not math.isfinite(value):                       # a NaN or infinite value would hide or fake an arm call
+                raise ValueError("not finite")
+            parsed.append((c[i_sample] if i_sample is not None else "", c[i_chr], start, end, value))
+        except (ValueError, IndexError, OverflowError):
             skipped += 1
     if not parsed:
         raise ValueError("No usable rows were found. Check the delimiter and the column order.")
@@ -127,4 +132,16 @@ def parse_segments(text: str, value_type: str = "auto", sample: Optional[str] = 
         ch = norm_chrom(chrom)
         if ch is not None and end != start:
             segments.append(Segment(ch, min(start, end), max(start, end), value))
+    if _overlaps(segments):
+        notes.append("Some segments overlap each other. Overlapping stretches are counted once per segment, so "
+                     "check the file (a segment file should not overlap itself).")
     return segments, vt, notes, chosen
+
+
+def _overlaps(segments: List[Segment]) -> bool:
+    last_end = {}
+    for s in sorted(segments, key=lambda x: (x.chrom, x.start)):
+        if s.chrom in last_end and s.start < last_end[s.chrom]:
+            return True
+        last_end[s.chrom] = max(s.end, last_end.get(s.chrom, 0))
+    return False
