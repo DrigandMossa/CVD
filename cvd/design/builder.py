@@ -7,7 +7,7 @@ from ..model import Config, Design, Feature
 from ..parts.elements import (BUILT_IN_IDS, COSTIM, HINGES, LINKS, MARKERS, P2A_SEQ, POLYA,
                               PROMOTERS, RESISTANCE, SGRNA_SCAFFOLD, SHRNA_LOOP, TAGS,
                               TUMOR_SELECTIVE, VECTORS, WPRE_SHORT_LEN)
-from ..parts.genes import GENES
+from ..parts.genes import GENES, NKG2D_LIGANDS, POST_TRANSLATIONAL
 from ..parts.strategies import STRATEGIES
 from ..seqops import clean_sequence, gc_percent, pick, revcomp
 from .checks import check_insert
@@ -168,11 +168,34 @@ def build_design(cfg: Config) -> Design:
     if is_car:
         msgs.append(("info", "CAR domains use typical lengths and are written as N until you supply verified sequences. "
                              "Keep the scFv, hinge, costimulatory and CD3zeta domains in frame."))
+    if strat_key == "rep":
+        msgs.append(("warn", "Re-expression is not restored function. This design puts the wild-type coding sequence "
+                             "back; whether the protein then works depends on the signalling, partners and "
+                             "modifications it needs, which the vector cannot supply."))
+        if lib_name in POST_TRANSLATIONAL:
+            msgs.append(("info", "%s: %s" % (lib_name, POST_TRANSLATIONAL[lib_name])))
+    if strat_key == "sui":
+        msgs.append(("warn", "The expected failure of a suicide design is the cell not dying, not the gene not "
+                             "arriving. Resistance to apoptosis is a common tumour phenotype, through PKC and "
+                             "AKT/S6 kinase signalling among others, and iCasp9 and CD::UPRT both act through "
+                             "machinery a resistant cell has already learned to survive. Measure killing in your "
+                             "own cell model, not transduction or expression."))
+        if gene.startswith("HSV-TK"):
+            msgs.append(("info", "HSV-TK with ganciclovir kills dividing cells, so slowly dividing tumour cells "
+                                 "survive it even where the gene is expressed well."))
     if strat_key == "flag":
         msgs.append(("info", "This vector cannot sense aneuploidy. Selectivity comes from delivery and the "
                              "tumor-selective promoter, not from the payload."))
         msgs.append(("warn", "Aneuploid cells can also occur in some normal tissues. Test expression and immune killing "
                              "in normal cells before trusting the selectivity."))
+        if lib_name in NKG2D_LIGANDS:
+            msgs.append(("warn", "An NKG2D ligand raises the activating side of the NK balance only. Killing depends "
+                                 "on the inhibitory side too, so check what the cells present there before you "
+                                 "rely on this payload: HLA-E for NKG2A, classical MHC-I for the KIRs, and CD47. "
+                                 "Where the inhibitory side is strong, pair this with an shRNA against it."))
+            msgs.append(("info", "Shedding cuts both ways for %s: ADAM10 and ADAM17 remove the ligand from the "
+                                 "surface, and the soluble form left behind can itself blunt NKG2D on the effector "
+                                 "cells. Measure surface ligand and soluble ligand, not transcript." % lib_name))
     if p2a:
         msgs.append(("info", "P2A selected: keep the insert (and tag) in frame with P2A and the reporter."))
     if prom in TUMOR_SELECTIVE and not is_guide:
@@ -195,6 +218,12 @@ def build_design(cfg: Config) -> Design:
                 msgs.append(("info", "Insert region between the LTRs: %s bp." % n))
         if vector == "lenti":
             msgs.append(("info", "Lentiviral vectors integrate. This design uses a self-inactivating (dU3) 3' LTR."))
+            msgs.append(("warn", "Where the vector integrates cannot be chosen. Lentivirus favours the bodies of "
+                                 "active genes, so an insertion can disturb a gene it lands in or act on a nearby "
+                                 "promoter, and a clone carrying a growth advantage can expand. The dU3 LTR lowers "
+                                 "that risk without removing it. Clinical work tracks integration sites and clonal "
+                                 "composition over time; plan that monitoring with the design, and keep the "
+                                 "%s promoter in mind as part of it." % prom))
 
     msgs.sort(key=lambda m: ("error", "warn", "info").index(m[0]))
 

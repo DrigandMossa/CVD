@@ -31,6 +31,26 @@ def aneuploidy_report(res: AneuploidyResult, recs: List[Recommendation]) -> str:
     if res.wgd_suspected:
         lines.append("The baseline copy number is 3 or more, which suggests whole-genome doubling.")
     lines += ["Note: " + n for n in res.notes]
+    if res.focal:
+        lines += ["", "Focal amplifications (short and high; not counted in the arm score)"]
+        for f in res.focal:
+            copies = ", about %.1f copies" % f.copies if f.copies is not None else ""
+            lines.append("  - %s:%s-%s (%s kb, on %s), mean log2 %+.2f%s"
+                         % (f.chrom, format(f.start, ","), format(f.end, ","),
+                            format(round(f.span / 1000), ","), f.arm, f.mean_lr, copies))
+        lines.append("    An amplification this short cannot move an arm fraction, and several on one arm read as an "
+                     "ordinary arm gain, so neither the arm call nor the score represents it. High focal "
+                     "amplification is often carried on circular extrachromosomal DNA, which is distributed unevenly "
+                     "at division, so a design aimed at an amplified target should expect cells that have lost it.")
+    if res.clustered:
+        lines += ["", "Clustered breakpoints (the pattern chromothripsis leaves)"]
+        for c in res.clustered:
+            lines.append("  - chromosome %s: %d breakpoints, %d reversals between %d levels, across %s Mb"
+                         % (c.chrom, c.breakpoints, c.oscillations, c.levels, format(round(c.span / 1e6), ",")))
+        lines.append("    A chromosome that shatters and is rejoined out of order oscillates between a few levels "
+                     "like this. The 80/20 arm rule averages the oscillation away, so the arm calls for such a "
+                     "chromosome say little about it. This is a screen on segment data alone: confirm with "
+                     "structural-variant or sequencing data before calling it chromothripsis.")
     if res.findings:
         lines += ["", "Immune-relevant findings"] + ["  - %s. %s" % f for f in res.findings]
     lines += ["", "Recommended designs (use --design-from-cnv N, or the button in the window)"]

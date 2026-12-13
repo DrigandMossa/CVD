@@ -35,3 +35,38 @@ GENES: Dict[str, Tuple[int, str]] = {
     "CD47": (969, "Don't-eat-me signal for macrophages. Knock it down with an shRNA."),
     "CD274": (870, "PD-L1. Knock it down with an shRNA to release T cells."),
 }
+
+
+# Re-expression is not restored function.  For these genes the protein has to be modified,
+# localised or partnered correctly before it does anything, so a design that only puts the
+# wild-type ORF back can express the gene fully and change nothing.  The note says what the
+# function depends on; it is not a list of everything known about the gene.
+POST_TRANSLATIONAL: Dict[str, str] = {
+    "TP53": "p53 is held down by MDM2 and switched on by phosphorylation of its N-terminal "
+            "transactivation region. Where that signalling is broken, or MDM2 is amplified, the "
+            "replacement protein is degraded as fast as the original was.",
+    "BRCA1": "BRCA1 works through its partners, and the long disordered central region between "
+             "the RING and BRCT domains carries phosphorylation sites that decide which complex "
+             "it joins. A cancer variant in that region can express normally and still not act.",
+    "RB1": "RB1 only holds E2F while it is hypophosphorylated. With CDK4/6 active, or CDKN2A "
+           "lost, the replacement is phosphorylated and releases E2F like the original.",
+    "APC": "APC acts as part of the beta-catenin destruction complex with AXIN1, GSK3B and CK1. "
+           "Without those partners the protein is present and the pathway stays on.",
+    "NF1": "Neurofibromin acts as a RAS GTPase-activating protein, so it needs RAS to be "
+           "cycling. Downstream of an activating RAS or RAF mutation it has nothing to switch off.",
+    "PTEN": "PTEN's phosphatase activity is set by phosphorylation of its C-terminal tail and by "
+            "membrane recruitment; the cytosolic, tail-phosphorylated form is inactive.",
+    "SMAD4": "SMAD4 signals only in a complex with receptor-phosphorylated SMAD2/3, so it depends "
+             "on an intact TGF-beta receptor upstream.",
+    "VHL": "pVHL works as part of an E3 ligase with elongin B/C and CUL2; the complex, not the "
+           "protein alone, degrades HIF-alpha.",
+    "STK11": "LKB1 needs STRAD and MO25 to be active and correctly localised.",
+    "CDKN1A": "p21 inhibits CDKs in the nucleus, and AKT phosphorylation moves it to the cytoplasm, "
+              "where it can even protect the cell instead.",
+    "CDKN2A": "p16INK4a acts on CDK4/6, so it does nothing where RB1 is already lost.",
+}
+
+
+# NKG2D ligands offered by the flag strategy.  Adding one raises the activating side of the NK
+# balance only; the inhibitory side and shedding are checked alongside it.
+NKG2D_LIGANDS = ("ULBP2", "ULBP1", "MICA", "MICB")

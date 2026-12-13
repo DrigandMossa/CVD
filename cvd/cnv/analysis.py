@@ -1,18 +1,99 @@
-"""Arm-level gain/loss calling and the aneuploidy score."""
+"""Arm-level gain/loss calling, focal amplification, clustered breakpoints and the score.
+
+Arm-level calling is one view of a genome and cannot represent two patterns that change what a
+design should do, so each gets its own pass over the segments:
+
+  focal amplification      a short, very high gain.  Too short to move an arm fraction, and
+                           several on one arm read as an ordinary arm gain.
+  clustered breakpoints    many breaks on one chromosome oscillating between a few levels,
+                           the pattern chromothripsis leaves.  The 80/20 arm rule averages it away.
+"""
 
 import math
-from typing import Dict, List, Optional
+from typing import Dict, List, Optional, Tuple
 
-from ..model import AneuploidyResult, ArmResult, Segment
+from ..model import (AneuploidyResult, ArmResult, ClusteredBreakpoints, FocalAmplification,
+                     Segment)
 from ..parts.genome import (ACROCENTRIC_P, ARM_ORDER, AUTOSOMES, BUILDS, IMMUNE_ARM_NOTES,
                             N_SCORED_ARMS)
 from ..seqops import pick
 from .segments import weighted_median
 
 
+# A focal amplification is short and high.  2.0 is about 8 copies against a diploid baseline,
+# the amplitude range where extrachromosomal DNA and classic amplicons are reported.
+FOCAL_LR = 2.0
+FOCAL_MAX_SPAN = 3_000_000
+FOCAL_JOIN_GAP = 1_000_000        # neighbouring high segments closer than this are one event
+
+# Clustered breakpoints: how much breaking and oscillating counts as a pattern worth printing.
+CLUSTER_MIN_BREAKPOINTS = 10
+CLUSTER_MIN_OSCILLATIONS = 6
+CLUSTER_MAX_LEVELS = 3
+
+
 def aneuploidy_level(score: int) -> str:
     """Rough orientation bins only; compare with the distribution for your tumor type."""
     return "low" if score <= 2 else ("intermediate" if score <= 9 else "high")
+
+
+def _arm_of(chrom: str, start: int, end: int, cen: int) -> str:
+    """Which arm the midpoint of a span falls on."""
+    return chrom + ("p" if (start + end) / 2 < cen else "q")
+
+
+def find_focal_amplifications(by_chrom: Dict[str, List[Segment]], to_lr, dims: Dict[str, tuple],
+                              value_type: str, base: float) -> List[FocalAmplification]:
+    """Short, high-amplitude gains, merged where they sit next to each other."""
+    found: List[FocalAmplification] = []
+    for chrom, segs in by_chrom.items():
+        cen = dims[chrom][1]
+        runs: List[List[Segment]] = []
+        for s in sorted(segs, key=lambda x: x.start):
+            if to_lr(s.value) < FOCAL_LR:
+                continue
+            if runs and s.start - runs[-1][-1].end <= FOCAL_JOIN_GAP:
+                runs[-1].append(s)
+            else:
+                runs.append([s])
+        for run in runs:
+            start, end = run[0].start, run[-1].end
+            if end - start > FOCAL_MAX_SPAN:
+                continue                      # long and high: the arm-level call already carries it
+            covered = sum(x.end - x.start for x in run) or 1
+            mean_lr = sum(to_lr(x.value) * (x.end - x.start) for x in run) / covered
+            copies = (sum(x.value * (x.end - x.start) for x in run) / covered
+                      if value_type == "cn" else None)
+            found.append(FocalAmplification(chrom, _arm_of(chrom, start, end, cen), start, end,
+                                            mean_lr, copies))
+    return sorted(found, key=lambda f: (-f.mean_lr, f.chrom, f.start))
+
+
+def find_clustered_breakpoints(by_chrom: Dict[str, List[Segment]], to_lr, gain: float,
+                               loss: float) -> List[ClusteredBreakpoints]:
+    """Chromosomes that break many times and oscillate between a few levels."""
+    def state(value: float) -> int:
+        r = to_lr(value)
+        return 1 if r >= gain else (-1 if r <= loss else 0)
+
+    found: List[ClusteredBreakpoints] = []
+    for chrom, segs in by_chrom.items():
+        ordered = sorted(segs, key=lambda x: x.start)
+        if len(ordered) < CLUSTER_MIN_BREAKPOINTS + 1:
+            continue
+        states = [state(s.value) for s in ordered]
+        changes: List[Tuple[int, int]] = []       # (index of the later segment, direction of change)
+        for i in range(1, len(states)):
+            if states[i] != states[i - 1]:
+                changes.append((i, 1 if states[i] > states[i - 1] else -1))
+        oscillations = sum(1 for a, b in zip(changes, changes[1:]) if a[1] != b[1])
+        levels = len(set(states))
+        if (len(changes) >= CLUSTER_MIN_BREAKPOINTS and oscillations >= CLUSTER_MIN_OSCILLATIONS
+                and levels <= CLUSTER_MAX_LEVELS):
+            first, last = changes[0][0] - 1, changes[-1][0]
+            span = ordered[last].end - ordered[first].start
+            found.append(ClusteredBreakpoints(chrom, len(changes), oscillations, levels, span))
+    return sorted(found, key=lambda c: (-c.breakpoints, c.chrom))
 
 
 def analyze_aneuploidy(segments: List[Segment], build: str = "hg38", value_type: str = "log2",
@@ -23,6 +104,9 @@ def analyze_aneuploidy(segments: List[Segment], build: str = "hg38", value_type:
     An arm is called gained or lost when at least 80% of its covered length changes in one
     direction, and neutral when at most 20% does (the rule used by Taylor et al., Cancer Cell 2018).
     The score is the number of gained or lost arms among the 39 scorable autosomal arms.
+
+    That rule averages over an arm, so two patterns it cannot express are looked for separately
+    and reported in their own categories: focal amplification and clustered breakpoints.
     """
     build = pick(build, BUILDS, "genome build")
     value_type = pick(value_type, ["cn", "log2"], "value type")
@@ -118,5 +202,16 @@ def analyze_aneuploidy(segments: List[Segment], build: str = "hg38", value_type:
     if gains + losses < 3:
         notes.append("Few arm-level events were found. Check the baseline or ploidy before relying on the "
                      "aneuploidy-directed choices below.")
+
+    focal = find_focal_amplifications(by_chrom, to_lr, dims, value_type, base)
+    clustered = find_clustered_breakpoints(by_chrom, to_lr, gain, loss)
+    if focal:
+        notes.append("%d focal amplification(s) were found and are listed in their own section. They are not "
+                     "counted in the aneuploidy score, which counts arms." % len(focal))
+    if clustered:
+        notes.append("Clustered breakpoints were found on chromosome %s. The 80/20 arm rule averages that pattern "
+                     "away, so read the arm calls for those chromosomes with care."
+                     % ", ".join(c.chrom for c in clustered))
     return AneuploidyResult(sample, build, value_type, desc, arms, whole, gains, losses,
-                            100.0 * altered / covered, value_type == "cn" and base >= 3, findings, notes)
+                            100.0 * altered / covered, value_type == "cn" and base >= 3, findings, notes,
+                            focal, clustered)

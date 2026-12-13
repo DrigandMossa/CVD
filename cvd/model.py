@@ -76,6 +76,33 @@ class ArmResult:
 
 
 @dataclass
+class FocalAmplification:
+    """A short, high-amplitude gain. Arm-level calling cannot represent one: it is too short to
+    move the arm fraction, and several on one arm read as an ordinary arm gain."""
+    chrom: str
+    arm: str
+    start: int
+    end: int
+    mean_lr: float            # mean log2 ratio relative to the baseline
+    copies: Optional[float]   # estimated copy number, only when the input was copy number
+
+    @property
+    def span(self) -> int:
+        return self.end - self.start
+
+
+@dataclass
+class ClusteredBreakpoints:
+    """A chromosome whose covered segments break many times and oscillate between a few levels,
+    the pattern chromothripsis leaves. A screen only: confirm with structural-variant data."""
+    chrom: str
+    breakpoints: int     # changes of state between adjacent covered segments
+    oscillations: int    # reversals of direction among those changes
+    levels: int          # distinct states seen on the chromosome
+    span: int            # length covered by the oscillating stretch
+
+
+@dataclass
 class AneuploidyResult:
     sample: str
     build: str
@@ -89,6 +116,8 @@ class AneuploidyResult:
     wgd_suspected: bool
     findings: List[Tuple[str, str]]
     notes: List[str]
+    focal: List["FocalAmplification"] = field(default_factory=list)
+    clustered: List["ClusteredBreakpoints"] = field(default_factory=list)
 
     @property
     def score(self) -> int:

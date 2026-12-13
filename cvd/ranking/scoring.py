@@ -10,8 +10,8 @@ from ..parts.strategies import STRATEGIES
 from ..seqops import clean_sequence, pick
 from .model import InsertProfile
 from .tables import (
-    ARRANGEMENTS, CAPACITY, LENTI_HARD_LIMIT, PROMOTER_TRAITS, STRATEGY_NEEDS, STRENGTH_WORD,
-    VECTOR_LABEL)
+    ARRANGEMENTS, CAPACITY, CAPACITY_MAX, ESCAPE_ROUTES, LENTI_HARD_LIMIT, PERSISTENCE,
+    PROMOTER_TRAITS, RESISTANCE_MAX, STRATEGY_NEEDS, STRENGTH_WORD, VECTOR_LABEL)
 
 
 def fmt_int(n: int) -> str:
@@ -95,16 +95,18 @@ def profile_insert(cfg: Config) -> InsertProfile:
 def capacity_points(vector: str, cassette: int) -> Tuple[int, bool, str, str]:
     limit, limit_text = CAPACITY[vector]
     util = cassette / limit
+    # the shape of the curve is kept as a fraction of the maximum, so the weight can be retuned
     if util <= 0.75:
-        pts = 30.0
+        frac = 1.0
     elif util <= 0.93:
-        pts = 30 - (util - 0.75) / 0.18 * 15
+        frac = 1.0 - (util - 0.75) / 0.18 * 0.5
     elif util <= 1.0:
-        pts = 15 - (util - 0.93) / 0.07 * 10
+        frac = 0.5 - (util - 0.93) / 0.07 * (1.0 / 3.0)
     elif vector == "lenti" and util <= LENTI_HARD_LIMIT:
-        pts = 5 - (util - 1.0) / (LENTI_HARD_LIMIT - 1.0) * 5
+        frac = (1.0 / 6.0) * (1.0 - (util - 1.0) / (LENTI_HARD_LIMIT - 1.0))
     else:
-        pts = 0.0
+        frac = 0.0
+    pts = frac * CAPACITY_MAX
     feasible = util <= 1.0 or (vector == "lenti" and util <= LENTI_HARD_LIMIT)
     room = limit - cassette
     short = "%s/%s bp" % (fmt_int(cassette), fmt_int(limit))
@@ -199,3 +201,20 @@ def arrangement_rationale(strategy: str, arr: str, vector: str, cassette: int, r
         return ("Generated because CAR constructs are expressed in T cells, and MND is built for strong expression "
                 "in T cells and other blood cells.")
     return "The only layout for a U6 hairpin, so the options differ by vector, not by promoter."
+
+
+def resistance_points(strategy: str, vector: str, setting: str) -> Tuple[int, str, str]:
+    """Durability against escape: the route the strategy leaves open, and how long it persists.
+
+    Delivery and expression say whether a design starts working. This axis asks what happens
+    next, because a tumour adapts and a rule-based ranking otherwise assumes it does not.
+    """
+    escape_pts, escape_why = ESCAPE_ROUTES[strategy]
+    if strategy == "model":
+        return RESISTANCE_MAX, escape_why, "not applicable"
+    persist_pts, persist_why = PERSISTENCE[(vector, setting or "unspecified")]
+    pts = min(RESISTANCE_MAX, escape_pts + persist_pts)
+    short = "%s escape, %s persistence" % (
+        "easy" if escape_pts <= 2 else ("moderate" if escape_pts == 3 else "harder"),
+        "lasting" if persist_pts >= 5 else ("partial" if persist_pts >= 3 else "temporary"))
+    return pts, "%s %s" % (escape_why, persist_why), short

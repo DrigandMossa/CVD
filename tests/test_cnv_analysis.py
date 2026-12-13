@@ -1,6 +1,7 @@
 import unittest
 
-from cvd.cnv import analyze_aneuploidy, aneuploidy_level, example_cnv_text, parse_segments
+from cvd.cnv import (analyze_aneuploidy, aneuploidy_level, aneuploidy_report, example_cnv_text,
+                     parse_segments, recommend)
 from cvd.model import Segment
 from cvd.parts import ACROCENTRIC_P, BUILDS, N_SCORED_ARMS
 
@@ -146,6 +147,87 @@ class Validation(unittest.TestCase):
         with self.assertRaises(ValueError) as caught:
             analyze_aneuploidy([Segment("X", 0, 1000, 0.5)])
         self.assertIn("build", str(caught.exception))
+
+
+class FocalAmplifications(unittest.TestCase):
+    """A short, high gain gets its own category instead of vanishing into the arm call."""
+
+    @staticmethod
+    def with_focal(span=1_000_000, lr=3.0):
+        length, cen = BUILDS["hg38"]["8"]
+        start = cen + 10_000_000
+        return analyze_aneuploidy([Segment("1", 1, CHR1_CEN, 0.02),
+                                   Segment("8", 1, start, 0.02),
+                                   Segment("8", start, start + span, lr),
+                                   Segment("8", start + span, length, 0.02)])
+
+    def test_short_high_gain_is_reported_with_its_arm(self):
+        res = self.with_focal()
+        self.assertEqual(len(res.focal), 1)
+        self.assertEqual((res.focal[0].chrom, res.focal[0].arm), ("8", "8q"))
+        self.assertEqual(res.focal[0].span, 1_000_000)
+        self.assertAlmostEqual(res.focal[0].mean_lr, 2.98, places=2)
+
+    def test_it_is_not_counted_in_the_arm_score(self):
+        res = self.with_focal()
+        self.assertEqual(res.score, 0)
+        self.assertEqual(call_of(res, "8q"), "neutral")
+
+    def test_a_long_high_gain_stays_with_the_arm_call(self):
+        res = self.with_focal(span=40_000_000)
+        self.assertEqual(res.focal, [])
+
+    def test_a_short_modest_gain_is_not_focal(self):
+        self.assertEqual(self.with_focal(lr=0.5).focal, [])
+
+    def test_copy_number_input_carries_an_estimate(self):
+        length, cen = BUILDS["hg38"]["8"]
+        start = cen + 10_000_000
+        res = analyze_aneuploidy([Segment("1", 1, CHR1_CEN, 2.0),
+                                  Segment("8", 1, start, 2.0),
+                                  Segment("8", start, start + 1_000_000, 40.0),
+                                  Segment("8", start + 1_000_000, length, 2.0)],
+                                 value_type="cn")
+        self.assertEqual(len(res.focal), 1)
+        self.assertAlmostEqual(res.focal[0].copies, 40.0, places=1)
+
+    def test_the_report_gives_focal_events_their_own_section(self):
+        res = self.with_focal()
+        text = aneuploidy_report(res, recommend(res))
+        self.assertIn("Focal amplifications", text)
+        self.assertIn("extrachromosomal", text)
+
+
+class ClusteredBreakpointsPattern(unittest.TestCase):
+    """Many breaks oscillating between a few levels read as one shattering event."""
+
+    @staticmethod
+    def oscillating(n=14, high=0.6):
+        segs = [Segment("1", 1, CHR1_CEN, 0.02)]
+        pos = 1
+        for i in range(n):
+            segs.append(Segment("5", pos, pos + 4_000_000, high if i % 2 == 0 else 0.02))
+            pos += 4_000_000
+        return analyze_aneuploidy(segs)
+
+    def test_oscillation_is_flagged(self):
+        res = self.oscillating()
+        self.assertEqual([c.chrom for c in res.clustered], ["5"])
+        self.assertEqual(res.clustered[0].levels, 2)
+        self.assertGreaterEqual(res.clustered[0].breakpoints, 10)
+
+    def test_a_few_breaks_are_not_a_pattern(self):
+        self.assertEqual(self.oscillating(n=4).clustered, [])
+
+    def test_a_steady_arm_is_not_a_pattern(self):
+        self.assertEqual(self.oscillating(high=0.02).clustered, [])
+
+    def test_the_report_names_the_chromosome_and_asks_for_confirmation(self):
+        res = self.oscillating()
+        text = aneuploidy_report(res, recommend(res))
+        self.assertIn("Clustered breakpoints", text)
+        self.assertIn("chromosome 5", text)
+        self.assertIn("structural-variant", text)
 
 
 class Levels(unittest.TestCase):

@@ -322,5 +322,36 @@ class ApplyingAnOption(unittest.TestCase):
         self.assertTrue(all(not o.config.overrides for o in res.options))
 
 
+class Durability(unittest.TestCase):
+    """The axis that asks what the tumour does once the design works."""
+
+    def test_every_option_carries_the_axis(self):
+        for o in rank(setting="in vivo").options:
+            s = o.score("resistance")
+            self.assertEqual(s.maximum, 10)
+            self.assertTrue(0 <= s.points <= 10)
+            self.assertTrue(s.reason)
+
+    def test_an_integrating_vector_persists_better_than_an_episome(self):
+        by = {o.key: o for o in rank(setting="ex vivo", optimize=False).options}
+        self.assertGreater(by["lenti|strong"].score("resistance").points,
+                           by["aav|strong"].score("resistance").points)
+
+    def test_a_flag_escapes_more_easily_than_a_knockdown(self):
+        flag = rank(strategy="flag", setting="in vivo").options[0].score("resistance")
+        guide = rank(strategy="guide", setting="in vivo").options[0].score("resistance")
+        self.assertLess(flag.points, guide.points)
+
+    def test_modeling_is_not_scored_for_escape(self):
+        for o in rank(strategy="model").options:
+            s = o.score("resistance")
+            self.assertEqual(s.points, 10)
+            self.assertEqual(s.short, "not applicable")
+
+    def test_the_reason_names_shedding_for_an_nkg2d_flag(self):
+        s = rank(strategy="flag", setting="in vivo").options[0].score("resistance")
+        self.assertIn("ADAM10", s.reason)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -12,7 +12,7 @@ from .model import CriterionScore, Modification, RankingResult, VectorOption
 from .optimize import cassette_size, optimize_config
 from .scoring import (
     arrangement_rationale, capacity_points, expression_points, insert_points, parse_setting,
-    profile_insert)
+    profile_insert, resistance_points)
 from .tables import (
     ARRANGEMENTS, ARRANGEMENTS_BY_STRATEGY, ARRANGEMENT_ORDER, CAPACITY, CRITERIA,
     RANKED_VECTORS, SAFETY, SETTING_BY_STRATEGY, SETTING_FIT, VECTOR_LABEL)
@@ -49,9 +49,10 @@ def rank_vector_options(cfg: Config, setting: str = "", optimize: bool = True) -
             ins_pts, ins_reason, ins_short = insert_points(vector, profile)
             saf_pts, saf_short, saf_reason = (10, "research use", "Research use only: clinical safety is not scored "
                                               "for oncogene modeling.") if strat == "model" else SAFETY[vector]
+            res_pts, res_reason, res_short = resistance_points(strat, vector, eff)
             raw = {"capacity": (cap_pts, cap_reason, cap_short), "setting": (set_pts, set_reason, set_short),
                    "expression": (exp_pts, exp_reason, exp_short), "insert": (ins_pts, ins_reason, ins_short),
-                   "safety": (saf_pts, saf_reason, saf_short)}
+                   "safety": (saf_pts, saf_reason, saf_short), "resistance": (res_pts, res_reason, res_short)}
             scores = [CriterionScore(k, label, raw[k][0], mx, raw[k][1], raw[k][2]) for k, label, mx in CRITERIA]
             layout = spec["label"] + (" (%s)" % spec["promoter"] if spec["promoter"] else "")
             options.append(VectorOption(

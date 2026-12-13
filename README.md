@@ -167,8 +167,14 @@ python -m cvd ... --rank --no-optimize        # rank the plain layouts, without 
 a compact promoter without WPRE (EFS) and a tumor-selective promoter (Survivin + WPRE).
 CAR constructs add a T-cell promoter (MND); guides use their single U6 cassette.
 
-**Score.** Five criteria out of 100: packaging capacity (30), therapeutic setting (25),
-expression pattern (20), insert versus vector genome (15) and vector safety profile (10).
+**Score.** Six criteria out of 100: packaging capacity (25), therapeutic setting (20),
+expression pattern (20), insert versus vector genome (15), vector safety profile (10) and
+durability against escape (10). The last one asks what the tumor does once the design
+works: the escape route the strategy leaves open (a shed NKG2D ligand, antigen loss,
+partial knockdown, a bypassed pathway) and how long the design persists in dividing cells
+(an integrated lentiviral genome is inherited; an AAV episome is diluted). Without it the
+ranking assumes a design that starts working keeps working. The reasoning is printed with
+the score so it can be argued with.
 An option whose cassette exceeds its vector's capacity scores 0 and ranks after every
 option that fits, closest fit first. The delivery setting comes from `--setting`
 (`in vivo` or `ex vivo`); CAR and modeling constructs are assumed ex vivo. Scores rank the
@@ -232,6 +238,21 @@ most 20% does — the rule from Taylor et al., *Cancer Cell* 2018. Between those
 reported as **partial** and not counted. Arms covered under 50% are **no data**; the five
 acrocentric p arms (13p, 14p, 15p, 21p, 22p) are **not scored**, leaving 39 scorable
 autosomal arms.
+
+**Two patterns the arm rule cannot express.** Averaging over an arm hides both, so each gets
+its own pass over the segments and its own section in the report:
+
+- **Focal amplification** — a gain above log2 2.0 (about 8 copies at a diploid baseline)
+  spanning 3 Mb or less. It is too short to move an arm fraction, and several on one arm
+  read as an ordinary arm gain. High focal amplification is often carried on circular
+  extrachromosomal DNA, which is distributed unevenly at division, so a design aimed at an
+  amplified target should expect cells that have lost it. Focal events are listed separately
+  and are **not** counted in the aneuploidy score, which counts arms.
+- **Clustered breakpoints** — at least 10 state changes along one chromosome with at least 6
+  reversals between no more than 3 levels: the pattern a chromosome leaves when it shatters
+  and is rejoined out of order. The 80/20 rule averages the oscillation away, so the arm
+  calls for such a chromosome say little about it. This is a screen on segment data alone;
+  confirm with structural-variant or sequencing data before calling it chromothripsis.
 
 **Score.** The number of gained plus lost arms out of 39. Bins are for orientation only —
 low (≤2), intermediate (3–9), high (≥10). Compare against the distribution for your tumor

@@ -195,5 +195,55 @@ class Validation(unittest.TestCase):
         self.assertEqual(rank, sorted(rank))
 
 
+class WhatTheDesignCannotSupply(unittest.TestCase):
+    """Warnings about what happens after the cassette is delivered and expressed."""
+
+    def test_replacement_says_expression_is_not_function(self):
+        d = build_design(Config(strategy="rep", gene="TP53", sequence=ORF))
+        self.assertTrue(any("Re-expression is not restored function" in m for m in levels(d, "warn")))
+
+    def test_replacement_names_what_the_gene_depends_on(self):
+        d = build_design(Config(strategy="rep", gene="TP53", sequence=ORF))
+        self.assertTrue(any("MDM2" in m for m in levels(d, "info")))
+        d = build_design(Config(strategy="rep", gene="BRCA1", sequence=ORF))
+        self.assertTrue(any("disordered central region" in m for m in levels(d, "info")))
+
+    def test_a_custom_replacement_gets_the_general_warning_only(self):
+        d = build_design(Config(strategy="rep", gene="MyGene", sequence=ORF))
+        self.assertTrue(any("Re-expression is not restored function" in m for m in levels(d, "warn")))
+        self.assertFalse(any("MDM2" in m for m in levels(d, "info")))
+
+    def test_suicide_design_names_the_expected_failure(self):
+        d = build_design(Config(strategy="sui", gene="iCasp9", sequence=ORF))
+        warns = " ".join(levels(d, "warn"))
+        self.assertIn("not dying", warns)
+        self.assertIn("apoptosis", warns)
+
+    def test_hsv_tk_adds_the_dividing_cell_limit(self):
+        d = build_design(Config(strategy="sui", gene="HSV-TK", sequence=ORF))
+        self.assertTrue(any("dividing cells" in m for m in levels(d, "info")))
+
+    def test_nkg2d_ligand_asks_about_the_inhibitory_side(self):
+        d = build_design(Config(strategy="flag", gene="ULBP2", sequence=ORF))
+        warns = " ".join(levels(d, "warn"))
+        self.assertIn("HLA-E", warns)
+        self.assertIn("KIR", warns)
+        self.assertTrue(any("ADAM10" in m for m in levels(d, "info")))
+
+    def test_a_non_ligand_flag_payload_does_not_get_that_check(self):
+        d = build_design(Config(strategy="flag", gene="CALR", sequence=ORF))
+        self.assertNotIn("HLA-E", " ".join(levels(d, "warn")))
+
+    def test_lentivirus_warns_that_the_integration_site_is_not_chosen(self):
+        d = build_design(Config(vector="lenti", strategy="rep", gene="TP53", sequence=ORF))
+        warns = " ".join(levels(d, "warn"))
+        self.assertIn("integrates cannot be chosen", warns)
+        self.assertIn("integration sites", warns)
+
+    def test_aav_does_not_carry_the_integration_site_warning(self):
+        d = build_design(Config(vector="aav", strategy="rep", gene="TP53", sequence=ORF))
+        self.assertNotIn("integrates cannot be chosen", " ".join(levels(d, "warn")))
+
+
 if __name__ == "__main__":
     unittest.main()
