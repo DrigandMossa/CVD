@@ -116,10 +116,10 @@ VECTOR_NOTES = {
             "Self-complementary AAV roughly halves the capacity (not modeled here)."],
     "lenti": ["Production needs packaging plasmids and biosafety approval.",
               "Integration sites cannot be controlled, so clinical studies track them. Integration near growth-control genes "
-              "can switch them on, and viral sequences that integrate can themselves disturb nearby genes (the "
-              "HTLV-1 accessory proteins p12, p8, p30 and Tax are examples from a related retrovirus). Mobile DNA "
-              "elements in the host genome also raise the chance of rearrangements around an insertion. This design "
-              "does not predict integration sites; check them (for example by integration-site sequencing) "
+              "can switch them on. An integrated retroviral provirus can also change host chromatin and transcription "
+              "nearby, as the HTLV-1 provirus does (the HTLV-1 accessory proteins p12, p8, p30 and Tax act from the "
+              "virus's own genes, which a lentiviral vector does not carry). Repeats and mobile DNA elements near an "
+              "insertion site can also favor rearrangements. This design does not predict integration sites; check them (for example by integration-site sequencing) "
               "before any clinical use."]}
 
 

@@ -13,11 +13,11 @@ from ..parts.cautions import rep_ptm_dependent
 ESCAPE = {
     "rep": (1, "tumor can silence or bypass", "Tumors can silence the added gene or bypass the pathway it restores."),
     "sui": (3, "cells resist dying", "A suicide gene only works if the cell can still die. Apoptosis resistance "
-                                      "(for example through PKC, Akt or S6K2 signaling) is the expected way this "
+                                      "(for example through Akt survival signaling or anti-apoptotic proteins such as MCL-1) is the expected way this "
                                       "fails, and adaptive resistance can build up over repeated doses."),
     "cyt": (1, "immune adaptation", "Cytokine effects fade as the tumor adapts its immune environment."),
     "flag": (2, "ligands lost or shed", "Tumors escape by losing the flag, shedding it (ADAM10/17), or raising "
-                                         "inhibitory ligands."),
+                                         "inhibitory ligands such as HLA class I or LLT1."),
     "car": (3, "antigen loss", "CAR T cells commonly fail through antigen loss or T-cell exhaustion."),
     "guide": (2, "target can mutate", "Tumors can escape a knockdown by mutating the target or switching to a "
                                        "parallel pathway."),

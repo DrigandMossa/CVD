@@ -42,6 +42,25 @@ class Cautions(unittest.TestCase):
         self.assertTrue(any("integrat" in m[1].lower() for m in d.messages))
 
 
+class Evidence(unittest.TestCase):
+    def test_slamf7_not_listed_as_inhibitory(self):
+        from cvd.parts.genome import INHIBITORY_ARM_NOTES
+        from cvd.parts.cautions import INHIBITORY_LIGANDS
+        self.assertNotIn("SLAMF7", INHIBITORY_LIGANDS)
+        for arm, kind, what, _why in INHIBITORY_ARM_NOTES:
+            self.assertNotIn("SLAMF7", what)
+
+    def test_positions_match_read_values(self):
+        from cvd.parts.genome import FOCAL_ONCOGENES
+        self.assertEqual(FOCAL_ONCOGENES["MYC"][1]["hg38"], 127_735_434)
+        self.assertEqual(FOCAL_ONCOGENES["EGFR"][1]["hg19"], 55_086_710)
+        self.assertEqual(FOCAL_ONCOGENES["MYCN"][1]["hg38"], 15_940_550)
+
+    def test_no_shedding_cuts_both_ways(self):
+        from cvd.parts.cautions import FLAG_GENERAL
+        self.assertNotIn("cuts both ways", FLAG_GENERAL)
+
+
 class Durability(unittest.TestCase):
     def test_six_criteria_sum_to_100(self):
         res = rank_vector_options(Config(strategy="rep", gene="TP53"))

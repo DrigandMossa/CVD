@@ -30,7 +30,7 @@ REP_PTM = {
 }
 
 SUI_GENERAL = ("The expected failure is that the cell does not die, not that the vector fails to deliver. Resistance to "
-               "apoptosis (for example survival signaling through Akt and PKC-family kinases, high BCL-2 family proteins, "
+               "apoptosis (for example survival signaling such as Akt, high anti-apoptotic BCL-2 family proteins such as MCL-1, "
                "or loss of caspase machinery) can leave transduced cells alive even when delivery is perfect. Test killing "
                "in your cells and plan a second kill mechanism.")
 
@@ -44,12 +44,14 @@ SUI_GENE = {
 
 FLAG_GENERAL = ("Immune killing is a balance of activating and inhibitory signals. NKG2D ligands (ULBP, MICA, MICB) push "
                 "toward killing, while inhibitory ligands push back: HLA class I (through KIR and NKG2A), LLT1/CLEC2D "
-                "(through CD161), PVR (through TIGIT) and CD47 (for macrophages). 2B4 (CD244) with CD48, and SLAMF7 (CS1), "
-                "can signal in either direction depending on the NK cell. Metalloproteases such as ADAM10 and ADAM17 shed "
-                "ligands, which lowers the surface ligand and also releases soluble ligand that can blunt NKG2D, so shedding "
-                "cuts both ways. Before relying on a ligand, check the tumor's inhibitory-ligand expression in your model.")
+                "(through CD161), PVR (through TIGIT) and CD47 (for macrophages). 2B4 (CD244) with its ligand CD48 "
+                "is activating on human NK cells but can turn inhibitory depending on receptor level and the SAP adaptor. "
+                "SLAMF7 (CS1) mostly activates through its long form and is not treated as inhibitory here. "
+                "Metalloproteases such as ADAM10 and ADAM17 shed MICA and MICB (ULBP2 is also cleaved; the exact enzyme "
+                "varies), which lowers surface ligand and releases soluble ligand that can down-modulate NKG2D, so "
+                "shedding generally works against the flag; blocking it is under study. Before relying on a ligand, check the tumor's inhibitory-ligand expression in your model.")
 
-INHIBITORY_LIGANDS = "HLA-E, HLA-A/B/C, CLEC2D (LLT1), PVR (CD155), CD47, CD48"
+INHIBITORY_LIGANDS = "HLA-E, HLA-A/B/C, CLEC2D (LLT1), PVR (CD155), CD47, and CD48 (context-dependent)"
 
 LENTI_INTEGRATION = ("Lentiviral vectors integrate, and integration is not random: it favors active, gene-dense regions and "
                      "transcription units, so the risk to plan for is insertional mutagenesis (switching on a nearby "

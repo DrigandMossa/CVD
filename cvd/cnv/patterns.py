@@ -17,7 +17,7 @@ from typing import Callable, Dict, List
 from ..model import FocalAmp, RearrangementCluster, Segment
 from ..parts.genome import FOCAL_NEAR, FOCAL_ONCOGENES
 
-DEFAULT_AMP_LR = 1.0           # log2 ratio of the baseline: 4 copies on a diploid baseline
+DEFAULT_AMP_LR = 1.5           # about 5.7 copies on a diploid baseline; Kim 2020 used >4 copies above ploidy
 DEFAULT_FOCAL_MB = 10.0        # regions longer than this are arm-scale events, not focal
 DEFAULT_MIN_SWITCHES = 10
 MERGE_GAP = 1_000_000          # amplified segments closer than this are one amplicon

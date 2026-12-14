@@ -58,19 +58,21 @@ EXAMPLE_ARM_VALUES = {"1q": 0.40, "3q": 0.50, "5p": 0.45, "6p": -0.45, "7p": 0.5
 # Oncogenes that are commonly amplified, with the start of the gene (approximate, in bp) on each build.
 # A region is reported as covering one when it includes the locus or lies within FOCAL_NEAR bp of it.
 FOCAL_NEAR = 500_000
+# Gene start positions (GeneCards, Ensembl-based GRCh38 and GRCh37 loci, read 2026-12-14). MYCN hg19 is not
+# confirmed online (hg38 was, via GeneBe); the window below is wide enough that the difference does not matter.
 FOCAL_ONCOGENES = {
-    "MYC": ("8", {"hg38": 127_735_000, "hg19": 128_748_000}),
-    "MYCN": ("2", {"hg38": 15_940_000, "hg19": 16_080_000}),
-    "EGFR": ("7", {"hg38": 55_019_000, "hg19": 55_087_000}),
-    "ERBB2": ("17", {"hg38": 39_688_000, "hg19": 37_844_000}),
-    "CCND1": ("11", {"hg38": 69_641_000, "hg19": 69_455_000}),
-    "MDM2": ("12", {"hg38": 68_808_000, "hg19": 69_202_000}),
-    "CDK4": ("12", {"hg38": 57_748_000, "hg19": 58_142_000}),
-    "CDK6": ("7", {"hg38": 92_605_000, "hg19": 92_234_000}),
-    "MET": ("7", {"hg38": 116_672_000, "hg19": 116_312_000}),
-    "KRAS": ("12", {"hg38": 25_205_000, "hg19": 25_358_000}),
-    "FGFR1": ("8", {"hg38": 38_411_000, "hg19": 38_269_000}),
-    "CCNE1": ("19", {"hg38": 29_812_000, "hg19": 30_303_000}),
+    "MYC": ("8", {"hg38": 127_735_434, "hg19": 128_747_680}),
+    "MYCN": ("2", {"hg38": 15_940_550, "hg19": 16_080_659}),
+    "EGFR": ("7", {"hg38": 55_018_820, "hg19": 55_086_710}),
+    "ERBB2": ("17", {"hg38": 39_687_914, "hg19": 37_844_347}),
+    "CCND1": ("11", {"hg38": 69_641_143, "hg19": 69_455_924}),
+    "MDM2": ("12", {"hg38": 68_808_172, "hg19": 69_201_952}),
+    "CDK4": ("12", {"hg38": 57_747_722, "hg19": 58_141_510}),
+    "CDK6": ("7", {"hg38": 92_604_921, "hg19": 92_234_235}),
+    "MET": ("7", {"hg38": 116_672_051, "hg19": 116_312_250}),
+    "KRAS": ("12", {"hg38": 25_205_246, "hg19": 25_358_180}),
+    "FGFR1": ("8", {"hg38": 38_400_215, "hg19": 38_268_661}),
+    "CCNE1": ("19", {"hg38": 29_811_471, "hg19": 30_302_898}),
 }
 
 # Inhibitory or two-way ligands that can work against an NK-cell flag, by arm (a gained arm may raise them)
@@ -82,7 +84,9 @@ INHIBITORY_ARM_NOTES = [
      "LLT1 binds CD161 on NK cells and can inhibit them."),
     ("19q", "gain", "PVR, CD155 (19q13.31)",
      "PVR binds TIGIT (inhibitory) as well as DNAM-1 (activating), so more PVR can tip NK and T cells either way."),
-    ("1q", "gain", "CD48 and SLAMF7 (1q23)",
-     "CD48 is the ligand for 2B4 (CD244) and SLAMF7 (CS1) signals through itself. Both can activate or inhibit NK "
-     "cells depending on the cell's state."),
+    ("1q", "gain", "CD48 (1q23)",
+     "CD48 is the ligand for 2B4 (CD244). 2B4 is activating in human NK cells but can signal inhibition depending "
+     "on its level and on the SAP adaptor, and in tumor-associated immune cells it is reported mostly inhibitory "
+     "(Cancers 2020, 12:1755). SLAMF7 (CS1) is also on 1q but its long form activates NK cells, so it is not "
+     "counted here."),
 ]
