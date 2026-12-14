@@ -170,8 +170,9 @@ python -m cvd ... --rank --no-optimize        # rank the plain layouts, without 
 a compact promoter without WPRE (EFS) and a tumor-selective promoter (Survivin + WPRE).
 CAR constructs add a T-cell promoter (MND); guides use their single U6 cassette.
 
-**Score.** Five criteria out of 100: packaging capacity (30), therapeutic setting (25),
-expression pattern (20), insert versus vector genome (15) and vector safety profile (10).
+**Score.** Six criteria out of 100: packaging capacity (25), therapeutic setting (20),
+expression pattern (20), insert versus vector genome (15), vector safety profile (10) and
+durability against resistance (10, how likely the design is to stop working as the tumor adapts).
 An option whose cassette exceeds its vector's capacity scores 0 and ranks after every
 option that fits, closest fit first. The delivery setting comes from `--setting`
 (`in vivo` or `ex vivo`); CAR and modeling constructs are assumed ex vivo. Scores rank the
@@ -291,10 +292,10 @@ python -m cvd --cnv examples/tcga_chol_W5-AA2X-01.seg --build hg19 --design-from
 
 | Rank | Score | Option | Cassette |
 |---|---|---|---|
-| 1 | 97 | AAV, tumor-selective promoter (Survivin) | 1,728 bp (37% of capacity) |
-| 2 | 92 | AAV, strong promoter (EF1a) | 2,636 bp |
-| 3 | 92 | AAV, compact promoter (EFS) | 1,081 bp |
-| 4 | 80 | Lentivirus, Survivin | 1,728 bp |
+| 1 | 90 | AAV, tumor-selective promoter (Survivin) | 1,728 bp (37% of capacity) |
+| 2 | 87 | AAV, strong promoter (EF1a) | 2,636 bp |
+| 3 | 87 | AAV, compact promoter (EFS) | 1,081 bp |
+| 4 | 78 | Lentivirus, Survivin | 1,728 bp |
 | 5 | 75 | Lentivirus, EF1a | 2,636 bp |
 | 6 | 75 | Lentivirus, EFS | 1,081 bp |
 

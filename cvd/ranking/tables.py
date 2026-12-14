@@ -23,13 +23,13 @@ CAPACITY = {"aav": (4700, "about 4.7 kb between the ITRs"),
 LENTI_HARD_LIMIT = 1.25
 
 
-CRITERIA = [("capacity", "Packaging capacity", 30), ("setting", "Therapeutic setting", 25),
+CRITERIA = [("capacity", "Packaging capacity", 25), ("setting", "Therapeutic setting", 20),
             ("expression", "Expression pattern", 20), ("insert", "Insert vs vector genome", 15),
-            ("safety", "Vector safety profile", 10)]
+            ("safety", "Vector safety profile", 10), ("durability", "Durability against resistance", 10)]
 
 
-HOW_SCORES_WORK = ("How the score works: packaging capacity 30 + therapeutic setting 25 + expression pattern 20 + "
-                   "insert vs vector genome 15 + vector safety profile 10 = 100. Options that exceed their vector's "
+HOW_SCORES_WORK = ("How the score works: packaging capacity 25 + therapeutic setting 20 + expression pattern 20 + "
+                   "insert vs vector genome 15 + vector safety profile 10 + durability against resistance 10 = 100. Options that exceed their vector's "
                    "capacity score 0 and rank after those that fit, closest fit first. Ties keep the layouts in a "
                    "fixed order (strong, compact, selective, T-cell), then the smaller cassette, then the vector "
                    "name. Each option is a complete prebuilt vector that has already been modified where the part library "
@@ -81,24 +81,24 @@ STRATEGY_NEEDS = {
 
 SETTING_FIT = {
     "ex vivo": {
-        "lenti": (25, "keeps gene in dividing cells",
+        "lenti": (20, "keeps gene in dividing cells",
                   "Cells are engineered outside the body and then expand. Lentivirus integrates, so the gene is "
                   "copied with the cell; this is why it is the usual choice for engineering T cells and cultured cells."),
-        "aav": (8, "episome diluted by division",
+        "aav": (6, "episome diluted by division",
                 "AAV genomes mostly stay as episomes that are not copied when a cell divides, so expression fades "
                 "as engineered cells expand.")},
     "in vivo": {
-        "aav": (25, "direct, non-integrating",
+        "aav": (20, "direct, non-integrating",
                 "The vector is injected into the patient. AAV is the usual choice: it transduces many non-dividing "
                 "tissues, mostly does not integrate, and can express for a long time in cells that do not divide. "
                 "In rapidly dividing tumor cells the episome is diluted, so expression there can be short-lived."),
-        "lenti": (12, "integrating",
+        "lenti": (10, "integrating",
                   "Lentivirus can be injected, but it integrates into the host genome, which raises the "
                   "insertional-mutagenesis concern when it is given directly to a patient.")},
     "unspecified": {
-        "lenti": (17, "not specified", "No delivery setting is set, so both vectors get the same points here. "
+        "lenti": (14, "not specified", "No delivery setting is set, so both vectors get the same points here. "
                                        "Choose in vivo or ex vivo to separate them."),
-        "aav": (17, "not specified", "No delivery setting is set, so both vectors get the same points here. "
+        "aav": (14, "not specified", "No delivery setting is set, so both vectors get the same points here. "
                                      "Choose in vivo or ex vivo to separate them.")}}
 
 
@@ -115,7 +115,12 @@ VECTOR_NOTES = {
             "where possible.",
             "Self-complementary AAV roughly halves the capacity (not modeled here)."],
     "lenti": ["Production needs packaging plasmids and biosafety approval.",
-              "Integration sites cannot be controlled, so clinical studies track them."]}
+              "Integration sites cannot be controlled, so clinical studies track them. Integration near growth-control genes "
+              "can switch them on, and viral sequences that integrate can themselves disturb nearby genes (the "
+              "HTLV-1 accessory proteins p12, p8, p30 and Tax are examples from a related retrovirus). Mobile DNA "
+              "elements in the host genome also raise the chance of rearrangements around an insertion. This design "
+              "does not predict integration sites; check them (for example by integration-site sequencing) "
+              "before any clinical use."]}
 
 
 THERAPEUTIC = {"rep", "sui", "cyt", "flag", "car"}

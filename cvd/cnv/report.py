@@ -31,6 +31,21 @@ def aneuploidy_report(res: AneuploidyResult, recs: List[Recommendation]) -> str:
     if res.wgd_suspected:
         lines.append("The baseline copy number is 3 or more, which suggests whole-genome doubling.")
     lines += ["Note: " + n for n in res.notes]
+    if res.focal:
+        lines += ["", "Focal high-level amplifications (not arm gains)"]
+        for f in res.focal:
+            lines.append("  - chr%s:%s-%s (%.1f Mb), log2 %+.2f, about %.0f copies%s" % (
+                f.chrom, format(f.start, ","), format(f.end, ","), f.size / 1e6, f.lr, f.copies,
+                "; covers " + ", ".join(f.genes) if f.genes else ""))
+        lines.append("    Often seen when an oncogene sits on extrachromosomal DNA (ecDNA), but copy number alone cannot "
+                     "tell ecDNA from a chromosomal amplification.")
+    if res.clusters:
+        lines += ["", "Possible chromothripsis-like pattern (clustered copy-number switches)"]
+        for c in res.clusters:
+            lines.append("  - chromosome %s: %d switches between gain, loss and neutral across %d segments"
+                         % (c.chrom, c.switches, c.segments))
+        lines.append("    Arm-level calls on these chromosomes may hide a patchwork. Noisy segmentation can look the same: "
+                     "confirm with structural-variant or whole-genome data.")
     if res.findings:
         lines += ["", "Immune-relevant findings"] + ["  - %s. %s" % f for f in res.findings]
     lines += ["", "Recommended designs (use --design-from-cnv N, or the button in the window)"]

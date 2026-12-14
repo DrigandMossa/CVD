@@ -7,6 +7,7 @@ from ..model import Config, Design, Feature
 from ..parts.elements import (BUILT_IN_IDS, COSTIM, HINGES, LINKS, MARKERS, P2A_SEQ, POLYA,
                               PROMOTERS, RESISTANCE, SGRNA_SCAFFOLD, SHRNA_LOOP, TAGS,
                               TUMOR_SELECTIVE, VECTORS, WPRE_SHORT_LEN)
+from ..parts.cautions import strategy_cautions
 from ..parts.genes import GENES
 from ..parts.strategies import STRATEGIES
 from ..seqops import clean_sequence, gc_percent, pick, revcomp
@@ -193,8 +194,7 @@ def build_design(cfg: Config) -> Design:
                 msgs.append(("warn", "Insert region between the LTRs is %s bp. Large inserts lower lentiviral titer." % n))
             else:
                 msgs.append(("info", "Insert region between the LTRs: %s bp." % n))
-        if vector == "lenti":
-            msgs.append(("info", "Lentiviral vectors integrate. This design uses a self-inactivating (dU3) 3' LTR."))
+    msgs.extend(strategy_cautions(strat_key, gene, vector))
 
     msgs.sort(key=lambda m: ("error", "warn", "info").index(m[0]))
 

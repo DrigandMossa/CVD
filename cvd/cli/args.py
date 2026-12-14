@@ -73,6 +73,12 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--ploidy", type=float, help="baseline copy number for copy-number input (default: genome median)")
     p.add_argument("--gain-threshold", type=float, default=0.2, help="log2 ratio for a gain (default: 0.2)")
     p.add_argument("--loss-threshold", type=float, default=-0.2, help="log2 ratio for a loss (default: -0.2)")
+    p.add_argument("--amp-threshold", type=float, default=1.0,
+                   help="log2 ratio above the baseline for a high-level focal amplification (default: 1.0)")
+    p.add_argument("--focal-mb", type=float, default=10.0,
+                   help="longest region, in Mb, still counted as focal (default: 10)")
+    p.add_argument("--min-switches", type=int, default=10,
+                   help="copy-number state switches on one chromosome that raise a chromothripsis-like flag (default: 10)")
     p.add_argument("--no-center", action="store_true", help="do not centre log2 ratios on their median")
     p.add_argument("--design-from-cnv", type=int, nargs="?", const=1, metavar="N",
                    help="after the analysis, build the vector for suggestion N (default 1)")

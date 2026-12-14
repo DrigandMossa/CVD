@@ -7,6 +7,7 @@ from ..design.builder import build_design
 from ..model import Config
 from ..parts.strategies import STRATEGIES
 from ..seqops import pick
+from .durability import durability_points
 from .explain import basis_for_option
 from .model import CriterionScore, Modification, RankingResult, VectorOption
 from .optimize import cassette_size, optimize_config
@@ -49,9 +50,11 @@ def rank_vector_options(cfg: Config, setting: str = "", optimize: bool = True) -
             ins_pts, ins_reason, ins_short = insert_points(vector, profile)
             saf_pts, saf_short, saf_reason = (10, "research use", "Research use only: clinical safety is not scored "
                                               "for oncogene modeling.") if strat == "model" else SAFETY[vector]
+            dur_pts, dur_reason, dur_short = durability_points(strat, vector, spec["promoter"], eff, cfg.gene)
             raw = {"capacity": (cap_pts, cap_reason, cap_short), "setting": (set_pts, set_reason, set_short),
                    "expression": (exp_pts, exp_reason, exp_short), "insert": (ins_pts, ins_reason, ins_short),
-                   "safety": (saf_pts, saf_reason, saf_short)}
+                   "safety": (saf_pts, saf_reason, saf_short),
+                   "durability": (dur_pts, dur_reason, dur_short)}
             scores = [CriterionScore(k, label, raw[k][0], mx, raw[k][1], raw[k][2]) for k, label, mx in CRITERIA]
             layout = spec["label"] + (" (%s)" % spec["promoter"] if spec["promoter"] else "")
             options.append(VectorOption(

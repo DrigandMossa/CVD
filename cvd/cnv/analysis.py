@@ -5,8 +5,10 @@ from typing import Dict, List, Optional
 
 from ..model import AneuploidyResult, ArmResult, Segment
 from ..parts.genome import (ACROCENTRIC_P, ARM_ORDER, AUTOSOMES, BUILDS, IMMUNE_ARM_NOTES,
-                            N_SCORED_ARMS)
+                            INHIBITORY_ARM_NOTES, N_SCORED_ARMS)
 from ..seqops import pick
+from .patterns import (DEFAULT_AMP_LR, DEFAULT_FOCAL_MB, DEFAULT_MIN_SWITCHES, find_focal_amplifications,
+                       find_rearrangement_clusters)
 from .segments import weighted_median
 
 
@@ -17,7 +19,9 @@ def aneuploidy_level(score: int) -> str:
 
 def analyze_aneuploidy(segments: List[Segment], build: str = "hg38", value_type: str = "log2",
                        ploidy: Optional[float] = None, center: bool = True, gain: float = 0.2,
-                       loss: float = -0.2, sample: str = "", notes: Optional[List[str]] = None) -> AneuploidyResult:
+                       loss: float = -0.2, sample: str = "", notes: Optional[List[str]] = None,
+                       amp: float = DEFAULT_AMP_LR, focal_mb: float = DEFAULT_FOCAL_MB,
+                       min_switches: int = DEFAULT_MIN_SWITCHES) -> AneuploidyResult:
     """Call arm-level gains and losses and compute an aneuploidy score.
 
     An arm is called gained or lost when at least 80% of its covered length changes in one
@@ -111,6 +115,10 @@ def analyze_aneuploidy(segments: List[Segment], build: str = "hg38", value_type:
     calls = {a.arm: a.call for a in arms}
     findings = [("%s %s: %s" % (arm, direction, label), note)
                 for arm, direction, label, note in IMMUNE_ARM_NOTES if calls.get(arm) == direction]
+    findings += [("%s %s: %s (inhibitory ligand)" % (arm, direction, label), note)
+                 for arm, direction, label, note in INHIBITORY_ARM_NOTES if calls.get(arm) == direction]
+    focal = find_focal_amplifications(by_chrom, to_lr, build, base, amp, focal_mb)
+    clusters = find_rearrangement_clusters(by_chrom, to_lr, gain, loss, min_switches)
     with_data = sum(a.call not in ("no data", "not scored") for a in arms)
     if with_data < 20:
         notes.append("Only %d of the %d scorable arms had enough data, so the score is a lower bound."
@@ -119,4 +127,5 @@ def analyze_aneuploidy(segments: List[Segment], build: str = "hg38", value_type:
         notes.append("Few arm-level events were found. Check the baseline or ploidy before relying on the "
                      "aneuploidy-directed choices below.")
     return AneuploidyResult(sample, build, value_type, desc, arms, whole, gains, losses,
-                            100.0 * altered / covered, value_type == "cn" and base >= 3, findings, notes)
+                            100.0 * altered / covered, value_type == "cn" and base >= 3, findings, notes,
+                            focal, clusters)

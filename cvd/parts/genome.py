@@ -53,3 +53,36 @@ IMMUNE_ARM_NOTES = [
 # arm-level log2 ratios for the synthetic example (all other arms are neutral)
 EXAMPLE_ARM_VALUES = {"1q": 0.40, "3q": 0.50, "5p": 0.45, "6p": -0.45, "7p": 0.50, "7q": 0.50, "8q": 0.60,
                       "9p": -0.70, "10q": -0.50, "13q": -0.45, "15q": -0.50, "17p": -0.80, "18q": -0.60, "20q": 0.40}
+
+
+# Oncogenes that are commonly amplified, with the start of the gene (approximate, in bp) on each build.
+# A region is reported as covering one when it includes the locus or lies within FOCAL_NEAR bp of it.
+FOCAL_NEAR = 500_000
+FOCAL_ONCOGENES = {
+    "MYC": ("8", {"hg38": 127_735_000, "hg19": 128_748_000}),
+    "MYCN": ("2", {"hg38": 15_940_000, "hg19": 16_080_000}),
+    "EGFR": ("7", {"hg38": 55_019_000, "hg19": 55_087_000}),
+    "ERBB2": ("17", {"hg38": 39_688_000, "hg19": 37_844_000}),
+    "CCND1": ("11", {"hg38": 69_641_000, "hg19": 69_455_000}),
+    "MDM2": ("12", {"hg38": 68_808_000, "hg19": 69_202_000}),
+    "CDK4": ("12", {"hg38": 57_748_000, "hg19": 58_142_000}),
+    "CDK6": ("7", {"hg38": 92_605_000, "hg19": 92_234_000}),
+    "MET": ("7", {"hg38": 116_672_000, "hg19": 116_312_000}),
+    "KRAS": ("12", {"hg38": 25_205_000, "hg19": 25_358_000}),
+    "FGFR1": ("8", {"hg38": 38_411_000, "hg19": 38_269_000}),
+    "CCNE1": ("19", {"hg38": 29_812_000, "hg19": 30_303_000}),
+}
+
+# Inhibitory or two-way ligands that can work against an NK-cell flag, by arm (a gained arm may raise them)
+INHIBITORY_ARM_NOTES = [
+    ("6p", "gain", "HLA class I genes (6p21.3)",
+     "More HLA class I can raise inhibitory signals to NK cells through KIR and NKG2A, which works against an NKG2D "
+     "ligand flag."),
+    ("12p", "gain", "CLEC2D, the LLT1 gene (12p13.31)",
+     "LLT1 binds CD161 on NK cells and can inhibit them."),
+    ("19q", "gain", "PVR, CD155 (19q13.31)",
+     "PVR binds TIGIT (inhibitory) as well as DNAM-1 (activating), so more PVR can tip NK and T cells either way."),
+    ("1q", "gain", "CD48 and SLAMF7 (1q23)",
+     "CD48 is the ligand for 2B4 (CD244) and SLAMF7 (CS1) signals through itself. Both can activate or inhibit NK "
+     "cells depending on the cell's state."),
+]

@@ -79,16 +79,16 @@ python -m cvd --vector aav --gene APC --strict
 For a suicide gene, the program wants expression limited to tumor cells, so the tumor-selective
 promoter wins in AAV.
 
-<!-- test: exit=0 | expect=1    100    AAV         tumor-selective promoter (Survivin) -->
+<!-- test: exit=0 | expect=1    92     AAV         tumor-selective promoter (Survivin) -->
 ```bash
 python -m cvd --strategy sui --gene HSV-TK --setting "in vivo" --rank
 ```
 
 ```text
 Rank Score  Vector      Layout                                         Cassette  Capacity
-1    100    AAV         tumor-selective promoter (Survivin)            2,121     fits (45%)
-2    92     AAV         strong constitutive promoter (EF1a)            3,029     fits (64%)
-3    92     AAV         compact promoter, no WPRE (EFS)                1,474     fits (31%)
+1    92     AAV         tumor-selective promoter (Survivin)            2,121     fits (45%)
+2    86     AAV         strong constitutive promoter (EF1a)            3,029     fits (64%)
+3    86     AAV         compact promoter, no WPRE (EFS)                1,474     fits (31%)
 ...
 ```
 

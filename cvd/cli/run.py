@@ -54,7 +54,8 @@ def main(argv: Optional[List[str]] = None) -> int:
             with open(args.cnv, "r", encoding="utf-8", errors="replace") as fh:
                 segments, vtype, notes, sample_name = parse_segments(fh.read(), args.cnv_type, args.sample)
             result = analyze_aneuploidy(segments, args.build, vtype, args.ploidy, not args.no_center,
-                                        args.gain_threshold, args.loss_threshold, sample_name, notes)
+                                        args.gain_threshold, args.loss_threshold, sample_name, notes,
+                                        args.amp_threshold, args.focal_mb, args.min_switches)
             recs = recommend(result)
             if args.design_from_cnv is not None and not 1 <= args.design_from_cnv <= len(recs):
                 raise ValueError("--design-from-cnv must be between 1 and %d." % len(recs))

@@ -36,7 +36,7 @@ class ReadmeExample(unittest.TestCase):
         self.assertEqual(code, 0)
         rows = [line.split() for line in out.splitlines() if line[:1] in "123456" and "  " in line]
         scores = [int(r[1]) for r in rows[:6]]
-        self.assertEqual(scores, [97, 92, 92, 80, 75, 75])
+        self.assertEqual(scores, [90, 87, 87, 78, 75, 75])
         self.assertIn("tumor-selective promoter (Survivin)", out.split("Rank Score")[1].splitlines()[1])
 
     def test_building_option_one_records_the_basis(self):

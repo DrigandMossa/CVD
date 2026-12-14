@@ -2,7 +2,7 @@
 
 rank_vector_options() builds every candidate layout (lentivirus and AAV, several promoter
 layouts), modifies each as far as the part library allows, scores the modified vector on
-five criteria out of 100 and ranks them.  Every score, every modification and every
+six criteria out of 100 and ranks them.  Every score, every modification and every
 comparison between two options is explained in text that is generated from the actual
 numbers, so the explanation cannot drift from the ranking.
 
