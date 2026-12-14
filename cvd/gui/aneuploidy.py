@@ -53,8 +53,13 @@ class AneuploidyWindow:
                 widget = ttk.Entry(opts, textvariable=self.v[key], width=width)
             widget.grid(row=0, column=col + 1, padx=(0, 12))
             col += 2
-        ttk.Checkbutton(opts, text="Centre log2 on median", variable=self.center).grid(row=0, column=col, padx=(0, 12))
-        ttk.Button(opts, text="Analyze", command=self.run).grid(row=0, column=col + 1)
+        # The checkbox and the button sit on their own row: on the fields' row they ran off the
+        # right edge of the window at its opening width, and Analyze could not be reached.
+        actions = ttk.Frame(opts)
+        actions.grid(row=1, column=0, columnspan=col, sticky="w", pady=(8, 0))
+        ttk.Checkbutton(actions, text="Centre log2 on median", variable=self.center).grid(
+            row=0, column=0, padx=(0, 12))
+        ttk.Button(actions, text="Analyze", command=self.run).grid(row=0, column=1)
 
         self.summary = ttk.Label(top, wraplength=980, justify="left", padding=(12, 8))
         self.summary.grid(row=2, column=0, sticky="ew")
