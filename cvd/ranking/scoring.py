@@ -96,13 +96,13 @@ def capacity_points(vector: str, cassette: int) -> Tuple[int, bool, str, str]:
     limit, limit_text = CAPACITY[vector]
     util = cassette / limit
     if util <= 0.75:
-        pts = 30.0
+        pts = 25.0
     elif util <= 0.93:
-        pts = 30 - (util - 0.75) / 0.18 * 15
+        pts = 25 - (util - 0.75) / 0.18 * 12.5
     elif util <= 1.0:
-        pts = 15 - (util - 0.93) / 0.07 * 10
+        pts = 12.5 - (util - 0.93) / 0.07 * 8.5
     elif vector == "lenti" and util <= LENTI_HARD_LIMIT:
-        pts = 5 - (util - 1.0) / (LENTI_HARD_LIMIT - 1.0) * 5
+        pts = 4 - (util - 1.0) / (LENTI_HARD_LIMIT - 1.0) * 4
     else:
         pts = 0.0
     feasible = util <= 1.0 or (vector == "lenti" and util <= LENTI_HARD_LIMIT)

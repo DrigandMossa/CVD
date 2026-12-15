@@ -76,6 +76,29 @@ class ArmResult:
 
 
 @dataclass
+class FocalAmp:
+    """A short, high-level amplified region: a different thing from an arm gain."""
+    chrom: str
+    start: int
+    end: int
+    lr: float            # highest log2 ratio in the region, relative to the baseline
+    copies: float        # approximate copy number (baseline x 2^lr; a diploid baseline of 2 for log2 input)
+    genes: List[str]     # known oncogenes whose loci fall inside or next to the region
+
+    @property
+    def size(self) -> int:
+        return self.end - self.start
+
+
+@dataclass
+class RearrangementCluster:
+    """A chromosome whose copy number switches state many times: a pattern consistent with chromothripsis."""
+    chrom: str
+    switches: int
+    segments: int
+
+
+@dataclass
 class AneuploidyResult:
     sample: str
     build: str
@@ -89,6 +112,8 @@ class AneuploidyResult:
     wgd_suspected: bool
     findings: List[Tuple[str, str]]
     notes: List[str]
+    focal: List[FocalAmp] = field(default_factory=list)
+    clusters: List[RearrangementCluster] = field(default_factory=list)
 
     @property
     def score(self) -> int:

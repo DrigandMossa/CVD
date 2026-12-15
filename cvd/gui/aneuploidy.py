@@ -143,6 +143,11 @@ class AneuploidyWindow:
     def show(self) -> None:
         res = self.result
         whole = "; whole chromosomes: " + ", ".join(res.whole_chromosomes) if res.whole_chromosomes else ""
+        if res.focal:
+            whole += "; %d focal amplification(s): %s" % (len(res.focal), ", ".join(
+                (f.genes[0] if f.genes else "chr" + f.chrom) for f in res.focal[:4]))
+        if res.clusters:
+            whole += "; possible chromothripsis-like pattern on chr " + ", ".join(c.chrom for c in res.clusters)
         self.summary.configure(text="Aneuploidy score %d of %d (%d gains, %d losses; %s, for orientation only). "
                                     "%.0f%% of the genome is gained or lost%s. %s" % (
                                         res.score, N_SCORED_ARMS, res.gains, res.losses, aneuploidy_level(res.score),

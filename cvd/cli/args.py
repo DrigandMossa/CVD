@@ -2,6 +2,7 @@
 
 import argparse
 import os
+import re
 from typing import Optional
 
 from ..model import Config
@@ -18,6 +19,12 @@ def read_seq_arg(value: Optional[str]) -> str:
     if os.path.isfile(value):
         with open(value, "r", encoding="utf-8", errors="replace") as fh:
             return fh.read()
+    body = "\n".join(l for l in value.splitlines() if not l.startswith(">"))
+    if re.search(r"[^ACGTUNacgtun\s\d]", body):
+        # Not a file that exists, and not DNA either. Silently dropping the odd letters would build a
+        # design from a mistyped path, so say so instead.
+        raise ValueError("--seq %r is not an existing file and is not a DNA sequence (only A, C, G, T, U and N "
+                         "are allowed). Check the file name." % (value if len(value) <= 60 else value[:57] + "..."))
     return value
 
 
@@ -66,6 +73,12 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--ploidy", type=float, help="baseline copy number for copy-number input (default: genome median)")
     p.add_argument("--gain-threshold", type=float, default=0.2, help="log2 ratio for a gain (default: 0.2)")
     p.add_argument("--loss-threshold", type=float, default=-0.2, help="log2 ratio for a loss (default: -0.2)")
+    p.add_argument("--amp-threshold", type=float, default=1.5,
+                   help="log2 ratio above the baseline for a high-level focal amplification (default: 1.5)")
+    p.add_argument("--focal-mb", type=float, default=10.0,
+                   help="longest region, in Mb, still counted as focal (default: 10)")
+    p.add_argument("--min-switches", type=int, default=10,
+                   help="copy-number state switches on one chromosome that raise a chromothripsis-like flag (default: 10)")
     p.add_argument("--no-center", action="store_true", help="do not centre log2 ratios on their median")
     p.add_argument("--design-from-cnv", type=int, nargs="?", const=1, metavar="N",
                    help="after the analysis, build the vector for suggestion N (default 1)")
@@ -79,7 +92,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--no-optimize", action="store_true",
                    help="rank the plain layouts without the suggested modifications")
     p.add_argument("--export-options", action="store_true",
-                   help="with --rank, also write every prebuilt option (GenBank, FASTA, map, summary) to its own folder")
+                   help="also write every prebuilt option (GenBank, FASTA, map, summary) to its own folder; implies --rank")
     p.add_argument("--short-wpre", action="store_true",
                    help="use the 247 bp short WPRE instead of the 589 bp WPRE (saves space in AAV)")
     p.add_argument("--setting", default="",
