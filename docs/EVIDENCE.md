@@ -16,7 +16,8 @@ it does not mean the design rule built on it is validated.
 | HTLV-1 p12, p8, p30, Tax as lentiviral integration risk | **Misattributed, reworded.** They are viral proteins; a vector does not carry them. The HTLV-1 paper read centers on HBZ and defective proviruses. What does carry over is that an integrated provirus can alter host chromatin and transcription nearby (eLife 2018, 10.7554/eLife.36245; title only). | PMC1900290 |
 | Apoptosis resistance through PKC, Akt and S6K2 | Only partly checked. S6K2 regulating the anti-apoptotic protein MCL-1 has a paper (PMC5354308, title only); the PKC link was not found. The text now says "Akt survival signaling or MCL-1". | |
 | iCasp9 and HSV-TK failing because cells do not die | General point supported by variability in iCasp9-induced death (PMC8748834, title only). | |
-| BRCA1 disordered phosphorylated region and TP53, APC, NF1 post-translational dependence | Not verified. The searches returned no usable text. The warning is worded as a caution, not a finding. | |
+| BRCA1: 1,863 aa, ORF 5,592 bp, arm 17q (17q21.31), disordered central region, ATM/ATR phosphorylation, BARD1 partner | Supported (checked 2026-12-17). Residues about 170-1649 are predicted intrinsically disordered, and the exon 11 region is over half the protein. The warning that extra BRCA1 may not restore function is still a caution, not a measured result; one thesis abstract hypothesizes that phosphorylation lets the disordered region bind PALB2, and it was not used. | UniProt P38398; GeneCards; OriGene RefSeq NM_007294 datasheet; Savage 2015 FEBS J (10.1111/febs.13150); PMC7641968; PMC8763022 |
+| TP53, APC and NF1 post-translational dependence | Not verified. The searches returned no usable text. The warnings are worded as cautions, not findings. | |
 
 ## Gene positions
 
