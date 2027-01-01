@@ -82,6 +82,17 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--no-center", action="store_true", help="do not centre log2 ratios on their median")
     p.add_argument("--design-from-cnv", type=int, nargs="?", const=1, metavar="N",
                    help="after the analysis, build the vector for suggestion N (default 1)")
+    p.add_argument("--vcf", metavar="FILE",
+                   help="VCF file (plain or .gz) to compare: a two-sample VCF with a healthy and a tumor sample, "
+                        "or a tumor-only VCF. Annotate it with SnpEff, VEP or ANNOVAR so variants map to genes")
+    p.add_argument("--normal-vcf", metavar="FILE", help="healthy-sample VCF from the same patient, when it is a separate file")
+    p.add_argument("--normal-sample", help="name of the healthy sample column in the VCF")
+    p.add_argument("--tumor-sample", help="name of the tumor sample column in the VCF")
+    p.add_argument("--vcf-filtered", action="store_true", help="also use sites that did not PASS the caller's filters")
+    p.add_argument("--min-depth", type=int, default=10,
+                   help="reads needed in the healthy sample to call a variant absent there (default: 10)")
+    p.add_argument("--design-from-vcf", type=int, nargs="?", const=1, metavar="N",
+                   help="after the VCF comparison, build the vector for suggestion N (default 1)")
     p.add_argument("--example-cnv", metavar="FILE", help="write a synthetic example segment file and exit")
     p.add_argument("--rank", action="store_true",
                    help="generate and rank vector options for the insert, print the ranking and write an options report")

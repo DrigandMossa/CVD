@@ -35,6 +35,7 @@ New to this? Read the [plain-language guide](docs/HOW_TO_USE_SIMPLE.md). Want ru
   - [One-shot command line](#one-shot-command-line)
 - [Ranked vector options](#ranked-vector-options)
 - [Aneuploidy analysis](#aneuploidy-analysis)
+- [VCF input and healthy-versus-tumor comparison](#vcf-input-and-healthy-versus-tumor-comparison)
 - [Worked example: a real tumor from open data](#worked-example-a-real-tumor-from-open-data)
 - [Supplying real sequences](#supplying-real-sequences)
 - [Outputs](#outputs)
@@ -254,6 +255,43 @@ These are not predictions of response.
 
 ---
 
+## VCF input and healthy-versus-tumor comparison
+
+```bash
+python -m cvd --vcf patient.vcf.gz --normal-sample BLOOD --tumor-sample TUMOR
+python -m cvd --vcf tumor.vcf --normal-vcf blood.vcf          # two separate one-sample files
+python -m cvd --vcf patient.vcf.gz --normal-sample BLOOD --tumor-sample TUMOR --design-from-vcf 1
+python -m cvd --cnv calls.vcf                                   # DEL/DUP/CNV records as copy number
+```
+
+**Input.** VCF 4.x, plain or gzip (detected from the file content). One file holding both samples, or a tumor
+VCF plus `--normal-vcf` for the healthy sample. Gene and protein change are read from SnpEff `ANN`, VEP `CSQ`,
+ANNOVAR `refGene` fields or `GENEINFO`. A variant with no annotation is placed by position in the 18 genes
+this tool knows (GRCh38 and GRCh37 spans, taken from GeneCards) but gets no suggestion, because its effect is
+unknown. Records that did not pass the caller's filter are skipped unless `--vcf-filtered` is given.
+
+**Comparison.** Each site is compared between the two samples of the same patient:
+
+- **acquired** — in the tumor, and the healthy sample is confidently reference (at least `--min-depth` reads,
+  default 10)
+- **inherited** — in the healthy sample
+- **inherited, heterozygosity lost** — heterozygous in the healthy sample, and the tumor keeps one allele
+- **tumor only** — the healthy sample has no call or too little depth, so nothing is claimed
+
+With no healthy sample the run is tumor-only. Nothing is then called acquired. Common variants
+(population frequency 1% or more) are marked as likely inherited.
+
+**Suggestions.** The same gene roles as the aneuploidy analysis, but driven by what the tumor actually has: an
+acquired or inherited loss-of-function variant with heterozygosity lost in a tumor suppressor gives the
+strongest evidence for a replacement (genes over 3 kb are reported, not offered). An acquired protein-changing
+variant in an oncogene gives a knockdown, with the protein change carried into the design. A TP53 missense
+variant carries a dominant-negative caution. `--design-from-vcf N` builds suggestion N.
+
+Only small variants are compared. Structural-variant records are used through `--cnv`. Results depend on the
+variant caller, tumor purity and depth, and every call needs confirming before a design is used.
+
+---
+
 ## Worked example: a real tumor from open data
 
 This runs the whole pipeline on a real, openly available tumor: TCGA-W5-AA2X-01, a perihilar
@@ -457,6 +495,13 @@ research-use-only note for `model`.
 --loss-threshold N        log2 ratio for a loss (default: -0.2)
 --no-center               do not centre log2 ratios on their median
 --design-from-cnv [N]     build the vector for suggestion N (default 1)
+--vcf FILE                VCF (plain or gzip) of small variants to compare
+--normal-vcf FILE         separate VCF of the healthy sample
+--normal-sample NAME      healthy sample column in --vcf
+--tumor-sample NAME       tumor sample column in --vcf
+--vcf-filtered            also read records that failed the caller's filter
+--min-depth N             reads needed to call the healthy sample reference (default 10)
+--design-from-vcf [N]     build the vector for VCF suggestion N (default 1)
 --example-cnv FILE        write a synthetic example segment file and exit
 
 --rank                    rank vector options for the insert; write an options report

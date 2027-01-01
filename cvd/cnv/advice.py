@@ -96,6 +96,8 @@ def basis_text(res: AneuploidyResult, rec: Recommendation) -> str:
 
 def config_from_recommendation(cfg: Config, rec: Recommendation, basis: str, keep_promoter: bool = False) -> Config:
     cfg.strategy, cfg.gene, cfg.basis = rec.strategy, rec.gene, basis
+    if rec.variant:
+        cfg.variant = rec.variant
     if rec.promoter and not keep_promoter:
         cfg.promoter = rec.promoter
     return cfg

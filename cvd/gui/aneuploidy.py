@@ -8,6 +8,7 @@ from ..cnv.advice import basis_text, recommend
 from ..cnv.analysis import analyze_aneuploidy, aneuploidy_level
 from ..cnv.report import aneuploidy_report, example_cnv_text
 from ..cnv.segments import parse_segments
+from ..variants.vcf import looks_like_vcf, open_text
 from ..model import AneuploidyResult, Recommendation
 from ..parts.genome import BUILDS, N_SCORED_ARMS
 from ..parts.strategies import STRATEGIES
@@ -107,7 +108,7 @@ class AneuploidyWindow:
 
     def browse(self) -> None:
         path = filedialog.askopenfilename(title="Open a copy-number segment file", filetypes=[
-            ("Segment files", "*.seg *.tsv *.txt *.csv"), ("All files", "*.*")])
+            ("Segment or VCF files", "*.seg *.tsv *.txt *.csv *.vcf *.gz"), ("All files", "*.*")])
         if path:
             self.v["path"].set(path)
 
@@ -131,9 +132,10 @@ class AneuploidyWindow:
                                 "to try the analysis.")
             return
         try:
-            with open(path, "r", encoding="utf-8", errors="replace") as fh:
+            with open_text(path) as fh:
                 text = fh.read()
-            ploidy = float(self.v["ploidy"].get()) if self.v["ploidy"].get().strip() else None
+            ploidy = float(self.v["ploidy"].get()) if self.v["ploidy"].get().strip() else (
+                2.0 if looks_like_vcf(text) else None)
             gain, loss = float(self.v["gain"].get()), float(self.v["loss"].get())
             sample = self.v["sample"].get().strip() or None
             segments, vtype, notes, sample_name = parse_segments(text, self.v["vtype"].get(), sample)
