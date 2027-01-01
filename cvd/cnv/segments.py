@@ -6,6 +6,7 @@ from typing import List, Optional, Tuple
 
 from ..model import Segment
 from ..seqops import pick
+from ..variants.vcf import looks_like_vcf, read_vcf
 
 
 _CHROM_NAMES = ("chrom", "chromosome", "chr", "seqnames", "seqname", "contig")
@@ -53,6 +54,8 @@ def parse_segments(text: str, value_type: str = "auto", sample: Optional[str] = 
     Returns (segments, value type 'cn' or 'log2', notes, sample name).
     """
     value_type = pick(value_type, ["auto", "cn", "log2"], "value type")
+    if looks_like_vcf(text):
+        return _segments_from_vcf(text, sample)
     rows = [ln for ln in text.splitlines() if ln.strip() and not ln.lstrip().startswith("#")]
     if not rows:
         raise ValueError("The copy-number file is empty.")
@@ -145,3 +148,73 @@ def _overlaps(segments: List[Segment]) -> bool:
             return True
         last_end[s.chrom] = max(s.end, last_end.get(s.chrom, 0))
     return False
+
+
+def _segments_from_vcf(text: str, sample: Optional[str]) -> Tuple[List[Segment], str, List[str], str]:
+    """Copy-number segments from the structural records of a VCF (DEL, DUP or CNV with an END).
+
+    Copy number comes from FORMAT CN or INFO CN when present. Without it, a deletion is read from the
+    genotype (0/1 is one copy, 1/1 is zero) and a duplication as three copies.
+    """
+    hdr, recs = read_vcf(text.splitlines(True))
+    if not hdr.samples:
+        raise ValueError("The VCF has no sample column, so there is no genotype to read copy number from.")
+    if len(hdr.samples) > 1 and not sample:
+        raise ValueError("The VCF holds %d samples (%s). Choose one with --sample." % (
+            len(hdr.samples), ", ".join(hdr.samples[:5]) + (" ..." if len(hdr.samples) > 5 else "")))
+    chosen = sample or hdr.samples[0]
+    if chosen not in hdr.samples:
+        raise ValueError("Sample %r is not in the VCF." % chosen)
+    i = hdr.samples.index(chosen)
+    segments: List[Segment] = []
+    skipped = 0
+    for r in recs:
+        svtype = (r.info.get("SVTYPE") or "").upper()
+        alt = r.alts[0].upper()
+        kind = svtype or (alt.strip("<>").split(":")[0] if alt.startswith("<") else "")
+        if kind not in ("DEL", "DUP", "CNV") and not kind.startswith("CN"):
+            continue
+        end = None
+        for key in ("END",):
+            try:
+                end = int(float(r.info[key])) if key in r.info else end
+            except ValueError:
+                end = None
+        if end is None and r.info.get("SVLEN"):
+            try:
+                end = r.pos + abs(int(float(r.info["SVLEN"].split(",")[0])))
+            except ValueError:
+                end = None
+        ch = norm_chrom(r.chrom)
+        if end is None or end <= r.pos or ch is None:
+            skipped += 1
+            continue
+        call = r.calls[i] if len(r.calls) > i else None
+        cn = None
+        raw = (call.fields.get("CN") if call else None) or r.info.get("CN")
+        if raw not in (None, ".", ""):
+            try:
+                cn = float(raw)
+            except ValueError:
+                cn = None
+        if cn is None and kind.startswith("CN") and kind[2:].isdigit():
+            cn = float(kind[2:])
+        if cn is None:
+            if kind == "DEL":
+                al = [a for a in (call.alleles or []) if a is not None] if call else []
+                cn = 0.0 if al and all(a > 0 for a in al) else 1.0
+            elif kind == "DUP":
+                cn = 3.0
+        if cn is None or not math.isfinite(cn):
+            skipped += 1
+            continue
+        segments.append(Segment(ch, r.pos, end, cn))
+    if not segments:
+        raise ValueError("No copy-number records (DEL, DUP or CNV with an END and a copy number) were found in this "
+                         "VCF. For small variants (SNVs and indels), use --vcf to compare a healthy and a tumor sample.")
+    notes = ["Copy number was read from the structural records of the VCF (%d segment(s)). A VCF lists only the "
+             "regions that differ, so the baseline is taken as 2 copies unless you give one with --ploidy. A "
+             "segment file covering the whole genome gives a more reliable aneuploidy score." % len(segments)]
+    if skipped:
+        notes.append("%d structural record(s) had no usable end or copy number and were skipped." % skipped)
+    return segments, "cn", notes, chosen

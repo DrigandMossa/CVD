@@ -127,3 +127,4 @@ class Recommendation:
     promoter: Optional[str]
     title: str
     reason: str
+    variant: str = ""
