@@ -81,7 +81,7 @@ def variant_report(comp: Comparison, recs: List[Recommendation]) -> str:
 
 def variants_tsv(comp: Comparison) -> str:
     cols = ["chrom", "pos", "ref", "alt", "class", "gene", "role", "effect", "impact", "protein", "cdna",
-            "healthy_gt", "tumor_gt", "healthy_vaf", "tumor_vaf", "healthy_dp", "tumor_dp", "filter"]
+            "healthy_gt", "tumor_gt", "healthy_vaf", "tumor_vaf", "healthy_dp", "tumor_dp", "filter", "clinvar"]
     rows = ["\t".join(cols)]
 
     def f(x):
@@ -89,7 +89,7 @@ def variants_tsv(comp: Comparison) -> str:
     for v in comp.variants:
         rows.append("\t".join(f(x) for x in (v.chrom, v.pos, v.ref, v.alt, v.cls, v.gene, v.role, ",".join(v.terms or ()),
                                              v.impact, v.protein, v.cdna, v.n_gt, v.t_gt, v.n_vaf, v.t_vaf, v.n_dp,
-                                             v.t_dp, v.filter)))
+                                             v.t_dp, v.filter, v.clnsig)))
     return "\n".join(rows) + "\n"
 
 

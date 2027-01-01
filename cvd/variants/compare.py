@@ -22,7 +22,7 @@ SOMATIC, GERMLINE, LOH, TUMOR_ONLY, UNMATCHED, COMMON = (
 class Variant:
     """One classified allele."""
     __slots__ = ("chrom", "pos", "ref", "alt", "cls", "gene", "terms", "impact", "protein", "cdna",
-                 "n_gt", "t_gt", "n_vaf", "t_vaf", "n_dp", "t_dp", "filter", "role")
+                 "n_gt", "t_gt", "n_vaf", "t_vaf", "n_dp", "t_dp", "filter", "role", "clnsig")
 
     def __init__(self, **kw):
         for k in self.__slots__:
@@ -209,7 +209,8 @@ def compare(records: Iterable[Record], hdr: Header, normal: str = "", tumor: str
                 n_gt=n_call.gt_text() if n_call else ".", t_gt=t_call.gt_text() if t_call else ".",
                 n_vaf=n_call.vaf(alt) if n_call else None, t_vaf=t_call.vaf(alt) if t_call else None,
                 n_dp=n_call.dp if n_call else None, t_dp=t_call.dp if t_call else None,
-                filter=rec.filter, role=roles.get(gene, "")))
+                filter=rec.filter, role=roles.get(gene, ""),
+                clnsig=(rec.info.get("CLNSIG") or "").split(",")[0].split("|")[0]))
     res.counts = counts
     res.loh_by_arm = {a: (h[0], h[1]) for a, h in het_by_arm.items()}
     if res.mode == "tumor_only":
